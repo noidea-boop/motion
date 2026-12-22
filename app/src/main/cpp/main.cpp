@@ -56,7 +56,7 @@ static Fling makeFling(float v) {
   if (std::fabs(v) < 50 * dp) return {0, 0, 0};
   const float rate = std::log(.78f) / std::log(.9f), k = .015f * 9.80665f * 39.37f * dp * 160 * .84f;
   float l = std::log(.35f * std::fabs(v) / k);
-  return {std::copysign(k * std::exp(rate / (rate - 1) * l), v), std::exp(l / (rate - 1)), 0};
+  return {std::copysign(k * std::exp(rate / (rate - 1) * l), v), (int)(1000 * std::exp(l / (rate - 1))) / 1000.f, 0};
 }
 static float step(Fling& f, float t) {
   if (f.dur <= 0) return 0;
@@ -68,10 +68,12 @@ static float step(Fling& f, float t) {
 // Fit p = a + b*t + c*t^2 to the last 100 ms (20 samples at most); b is the velocity at release.
 static float lsq2(const Track& k, const float* p) {
   double s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, r0 = 0, r1 = 0, r2 = 0;
-  int64_t newest = k.t[k.head];
+  int64_t newest = k.t[k.head], later = newest;
   for (int i = 0; i < k.n && i < 20; i++) {
     int j = (k.head + 32 - i) & 31;
-    if (newest - k.t[j] > 100000000) break;
+    if (newest - k.t[j] > 100000000 || later - k.t[j] > 40000000) break;
+    if (i && k.t[j] == later) continue;
+    later = k.t[j];
     double t = (k.t[j] - newest) / 1e9, v = p[j] - p[k.head];
     s0++; s1 += t; s2 += t * t; s3 += t * t * t; s4 += t * t * t * t; r0 += v; r1 += v * t; r2 += v * t * t;
   }
@@ -138,8 +140,10 @@ static int32_t onInput(android_app*, AInputEvent* e) {
     }
     if (opt[4] && act == AMOTION_EVENT_ACTION_UP && moved && k.n > 1) {
       float lim = 8000 * dp;
-      vx = std::min(std::max(lsq2(k, k.x), -lim), lim); vy = std::min(std::max(lsq2(k, k.y), -lim), lim);
-      if (t - k.t[(k.head + 31) & 31] > 40000000) vx = vy = 0;   // finger rested before lifting: no fling
+      Track q = k; q.head = (k.head + 31) & 31; q.n--;   // as in AOSP, the lift-off event is not a movement
+      bool stopped = t - q.t[q.head] > 40000000;
+      vx = stopped ? 0.f : (float)(int)std::min(std::max(lsq2(q, q.x), -lim), lim);
+      vy = stopped ? 0.f : (float)(int)std::min(std::max(lsq2(q, q.y), -lim), lim);
       fx = makeFling(vx); fy = makeFling(vy); flingT = t;
     }
     if (act == AMOTION_EVENT_ACTION_UP) release(k.x[k.head], k.y[k.head], t);
