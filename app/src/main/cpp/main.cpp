@@ -115,7 +115,7 @@ static int32_t onInput(android_app*, AInputEvent* e) {
   int n = (int)AMotionEvent_getPointerCount(e);
   if (act == AMOTION_EVENT_ACTION_DOWN) {
     for (auto& k : tr) k.down = false;
-    caught = vx != 0 || vy != 0; vx = vy = 0; animT = 0; moved = multi = false; gesture = 0;
+    caught = vx != 0 || vy != 0; vx = vy = 0; fx.dur = fy.dur = 0; animT = 0; moved = multi = false; gesture = 0;
     sx = AMotionEvent_getX(e, 0); sy = AMotionEvent_getY(e, 0);
   }
   for (int i = 0; i < n; i++) {
@@ -203,7 +203,7 @@ static void frame(int64_t now) {
     if (p >= 1) animT = 0;
   }
   clampAll();
-  glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, !opt[0] && multi ? .9f : 0, 1); glClear(GL_COLOR_BUFFER_BIT); glEnable(GL_SCISSOR_TEST);
+  glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); glEnable(GL_SCISSOR_TEST);
   if (!opt[0]) {
     float rh = 72 * dp;
     for (int i = (int)(scrollY / rh); i < 200 && i * rh - scrollY < H; i++)
