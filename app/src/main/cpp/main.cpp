@@ -129,7 +129,7 @@ static int32_t onInput(android_app*, AInputEvent* e) {
   if (act == AMOTION_EVENT_ACTION_POINTER_UP) tr[AMotionEvent_getPointerId(e, idx) & 15].down = false;
   if (act == AMOTION_EVENT_ACTION_UP || act == AMOTION_EVENT_ACTION_CANCEL) {
     Track& k = tr[AMotionEvent_getPointerId(e, 0) & 15];
-    if (act == AMOTION_EVENT_ACTION_UP && moved && k.n > 1) {
+    if (act == AMOTION_EVENT_ACTION_UP && moved && (opt[0] || !multi) && k.n > 1) {
       int o = k.head;
       for (int i = 1; i < k.n; i++) { int j = (k.head + 32 - i) & 31; if (t - k.t[j] > 80000000) break; o = j; }
       float s = (t - k.t[o]) / 1e9f, lim = 8000 * dp;
@@ -138,7 +138,7 @@ static int32_t onInput(android_app*, AInputEvent* e) {
         vy = std::min(std::max((k.y[k.head] - k.y[o]) / s, -lim), lim);
       }
     }
-    if (opt[4] && act == AMOTION_EVENT_ACTION_UP && moved && k.n > 1) {
+    if (opt[4] && act == AMOTION_EVENT_ACTION_UP && moved && (opt[0] || !multi) && k.n > 1) {
       float lim = 8000 * dp;
       Track q = k; q.head = (k.head + 31) & 31; q.n--;   // as in AOSP, the lift-off event is not a movement
       bool stopped = t - q.t[q.head] > 40000000;
@@ -152,6 +152,7 @@ static int32_t onInput(android_app*, AInputEvent* e) {
   return 1;
 }
 static void drag(int64_t now) {
+  if (!opt[0] && multi) return;   // second finger: scroll gesture is dead until all fingers lift
   int id[2], n = 0;
   for (int i = 0; i < 16 && n < 2; i++) if (tr[i].down) id[n++] = i;
   if (!n) { gesture = 0; lastDy = 0; return; }
