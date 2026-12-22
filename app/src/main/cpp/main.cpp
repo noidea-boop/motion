@@ -203,7 +203,7 @@ static void frame(int64_t now) {
     if (p >= 1) animT = 0;
   }
   clampAll();
-  glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); glEnable(GL_SCISSOR_TEST);
+  glDisable(GL_SCISSOR_TEST); glClearColor(0, 0, !opt[0] && multi ? .9f : 0, 1); glClear(GL_COLOR_BUFFER_BIT); glEnable(GL_SCISSOR_TEST);
   if (!opt[0]) {
     float rh = 72 * dp;
     for (int i = (int)(scrollY / rh); i < 200 && i * rh - scrollY < H; i++)
